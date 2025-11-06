@@ -15,10 +15,13 @@ const ReportIssue = () => {
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
+    campus: "",
     category: "",
     title: "",
     description: "",
     location: "",
+    priority: "",
+    affectedCount: "",
     email: "",
   });
   
@@ -47,7 +50,7 @@ const ReportIssue = () => {
     e.preventDefault();
     
     const newErrors: Record<string, boolean> = {};
-    const requiredFields = ["category", "title", "description", "location"];
+    const requiredFields = ["campus", "category", "title", "description", "location"];
     
     requiredFields.forEach(field => {
       if (!formData[field as keyof typeof formData].trim()) {
@@ -69,7 +72,23 @@ const ReportIssue = () => {
       return;
     }
 
-    // Success
+    // Save to localStorage
+    const existingReports = JSON.parse(localStorage.getItem("campusReports") || "[]");
+    const newReport = {
+      id: Date.now().toString(),
+      ...formData,
+      image: imagePreview,
+      status: "open",
+      upvotes: 0,
+      createdAt: new Date().toISOString(),
+      updates: [{
+        message: "Issue reported",
+        timestamp: new Date().toISOString()
+      }]
+    };
+    existingReports.push(newReport);
+    localStorage.setItem("campusReports", JSON.stringify(existingReports));
+
     toast({
       title: "Issue submitted!",
       description: "Thank you for helping improve our campus.",
@@ -101,6 +120,33 @@ const ReportIssue = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Campus Selection */}
+            <div>
+              <Label htmlFor="campus" className="text-base font-semibold">
+                Campus <span className="text-coral">*</span>
+              </Label>
+              <Select 
+                value={formData.campus} 
+                onValueChange={(value) => handleChange("campus", value)}
+              >
+                <SelectTrigger 
+                  id="campus"
+                  className={errors.campus ? "border-destructive animate-shake" : ""}
+                  aria-label="Select campus"
+                  aria-required="true"
+                >
+                  <SelectValue placeholder="Select campus location" />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  <SelectItem value="Sector-62">Campus 1 - Sector 62</SelectItem>
+                  <SelectItem value="Sector-128">Campus 2 - Sector 128</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.campus && (
+                <p className="text-sm text-destructive mt-1">Please select a campus</p>
+              )}
+            </div>
+
             {/* Category */}
             <div>
               <Label htmlFor="category" className="text-base font-semibold">
@@ -120,10 +166,19 @@ const ReportIssue = () => {
                 </SelectTrigger>
                 <SelectContent className="bg-popover z-50">
                   <SelectItem value="Plumbing">Plumbing</SelectItem>
-                  <SelectItem value="HVAC">HVAC</SelectItem>
-                  <SelectItem value="Safety">Safety</SelectItem>
-                  <SelectItem value="Technology">Technology</SelectItem>
-                  <SelectItem value="Maintenance">Maintenance</SelectItem>
+                  <SelectItem value="Electrical">Electrical</SelectItem>
+                  <SelectItem value="HVAC">HVAC (Heating/Cooling)</SelectItem>
+                  <SelectItem value="Safety">Safety & Security</SelectItem>
+                  <SelectItem value="Technology">Technology & IT</SelectItem>
+                  <SelectItem value="Furniture">Furniture & Equipment</SelectItem>
+                  <SelectItem value="Cleanliness">Cleanliness & Hygiene</SelectItem>
+                  <SelectItem value="Infrastructure">Infrastructure & Building</SelectItem>
+                  <SelectItem value="Landscaping">Landscaping & Grounds</SelectItem>
+                  <SelectItem value="Accessibility">Accessibility</SelectItem>
+                  <SelectItem value="Library">Library Facilities</SelectItem>
+                  <SelectItem value="Sports">Sports & Recreation</SelectItem>
+                  <SelectItem value="Cafeteria">Cafeteria & Food Services</SelectItem>
+                  <SelectItem value="Parking">Parking</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
@@ -131,6 +186,61 @@ const ReportIssue = () => {
                 <p className="text-sm text-destructive mt-1">Please select a category</p>
               )}
             </div>
+
+            {/* Conditional Fields Based on Category */}
+            {formData.category === "Plumbing" && (
+              <div>
+                <Label htmlFor="priority" className="text-base font-semibold">
+                  Issue Type
+                </Label>
+                <Select value={formData.priority} onValueChange={(value) => handleChange("priority", value)}>
+                  <SelectTrigger id="priority">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    <SelectItem value="leak">Water Leak</SelectItem>
+                    <SelectItem value="clog">Clogged Drain</SelectItem>
+                    <SelectItem value="pressure">Low Water Pressure</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {formData.category === "Electrical" && (
+              <div>
+                <Label htmlFor="priority" className="text-base font-semibold">
+                  Issue Type
+                </Label>
+                <Select value={formData.priority} onValueChange={(value) => handleChange("priority", value)}>
+                  <SelectTrigger id="priority">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    <SelectItem value="outage">Power Outage</SelectItem>
+                    <SelectItem value="faulty">Faulty Outlets/Switches</SelectItem>
+                    <SelectItem value="lighting">Lighting Issues</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {(formData.category === "Safety" || formData.category === "HVAC") && (
+              <div>
+                <Label htmlFor="affectedCount" className="text-base font-semibold">
+                  People Affected (Estimate)
+                </Label>
+                <Input
+                  id="affectedCount"
+                  type="number"
+                  placeholder="Approximate number of people"
+                  value={formData.affectedCount}
+                  onChange={(e) => handleChange("affectedCount", e.target.value)}
+                  min="1"
+                />
+              </div>
+            )}
 
             {/* Title */}
             <div>
